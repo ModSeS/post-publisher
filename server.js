@@ -12,6 +12,7 @@ const history = require("./lib/history");
 const jobs = require("./lib/jobs");
 const login = require("./lib/login");
 const browser = require("./lib/browser");
+const updater = require("./lib/updater");
 const { PLATFORMS, PLATFORM_IDS } = require("./lib/platforms");
 
 const pkg = require("./package.json");
@@ -230,7 +231,11 @@ function platformLabel(id) {
 }
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, version: pkg.version });
+  res.json({ ok: true, version: pkg.version, packaged: updater.isPackaged() });
+});
+
+app.get("/api/update", async (req, res) => {
+  res.json(await updater.check({ force: req.query.force === "1" }));
 });
 
 app.get("/api/config", (_req, res) => {
@@ -238,6 +243,7 @@ app.get("/api/config", (_req, res) => {
     ...config.publicConfig(),
     statuses: status.getAll(),
     version: pkg.version,
+    packaged: updater.isPackaged(),
     dataFolder: paths.data,
   });
 });
@@ -249,6 +255,7 @@ app.put("/api/config", (req, res, next) => {
       ...config.publicConfig(),
       statuses: status.getAll(),
       version: pkg.version,
+      packaged: updater.isPackaged(),
       dataFolder: paths.data,
       savedAt: new Date().toISOString(),
     });

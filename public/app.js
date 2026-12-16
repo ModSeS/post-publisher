@@ -41,6 +41,7 @@ const state = {
   pendingHighlight: [],
   toastTimer: null,
   historyLoading: false,
+  update: null,
 };
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -128,6 +129,60 @@ function showToast(message, type = "info") {
     () => toast.classList.add("hidden"),
     type === "error" ? 6500 : 4200,
   );
+}
+
+function updateStorageKey(version) {
+  return `rkcz-update-dismissed-${version}`;
+}
+
+function renderUpdate(info) {
+  state.update = info;
+  const banner = $("#updateBanner");
+  const latest = info?.latest;
+  const dismissed = latest && localStorage.getItem(updateStorageKey(latest)) === "1";
+  const show = Boolean(info?.updateAvailable && latest && !dismissed);
+  banner.classList.toggle("hidden", !show);
+  if (show) {
+    $("#updateText").textContent = info.packaged
+      ? `Версия ${latest} уже на GitHub. Закройте окно программы и откройте его снова — обновление установится автоматически.`
+      : `Версия ${latest} уже на GitHub. Скачайте новую сборку или обновите папку программы.`;
+    $("#updateLink").href =
+      info.url || "https://github.com/ModSeS/post-publisher/releases";
+  }
+
+  const versionLabel = $("#appVersion");
+  if (versionLabel) {
+    versionLabel.textContent = info?.current ?? state.config?.version ?? "";
+  }
+
+  const status = $("#updateStatus");
+  if (status) {
+    if (info?.error) {
+      status.textContent = `Не удалось проверить обновления: ${info.error}`;
+    } else if (!info?.latest) {
+      status.textContent = info?.message || "На GitHub пока нет релизов.";
+    } else if (info.updateAvailable) {
+      status.textContent = `Доступна версия ${info.latest}. Перезапустите программу, чтобы обновиться.`;
+    } else {
+      status.textContent = "Установлена последняя версия.";
+    }
+  }
+}
+
+async function checkUpdate(force = false) {
+  try {
+    const info = await api(`/api/update${force ? "?force=1" : ""}`);
+    renderUpdate(info);
+    return info;
+  } catch (error) {
+    renderUpdate({
+      current: state.config?.version ?? "",
+      updateAvailable: false,
+      packaged: Boolean(state.config?.packaged),
+      error: error.message,
+    });
+    return null;
+  }
 }
 
 function setPublishBusy(busy) {
@@ -1105,6 +1160,30 @@ function bindGlobal() {
   $("#settingsBtn").addEventListener("click", openSettings);
   $("#onboardingSetup").addEventListener("click", openSettings);
   $("#saveSettingsBtn").addEventListener("click", saveSettings);
+
+  $("#updateDismiss").addEventListener("click", () => {
+    const latest = state.update?.latest;
+    if (latest) localStorage.setItem(updateStorageKey(latest), "1");
+    $("#updateBanner").classList.add("hidden");
+  });
+
+  $("#checkUpdateBtn").addEventListener("click", async () => {
+    const button = $("#checkUpdateBtn");
+    button.disabled = true;
+    button.textContent = "Проверяем…";
+    const info = await checkUpdate(true);
+    button.disabled = false;
+    button.textContent = "Проверить обновления";
+    if (info && !info.error) {
+      showToast(
+        info.updateAvailable
+          ? `Доступна версия ${info.latest}. Перезапустите программу.`
+          : "Установлена последняя версия.",
+        info.updateAvailable ? "info" : "success",
+      );
+    }
+  });
+
   $("#openDataBtn").addEventListener("click", async () => {
     try {
       await api("/api/open-data-folder", { method: "POST" });
@@ -1203,10 +1282,12 @@ async function init() {
 
     renderPlatformList();
     renderSettings();
+    $("#appVersion").textContent = config.version ?? "";
     updateCounter();
     updateDemoUI();
     updateOnboarding();
     saveSelected();
+    void checkUpdate();
   } catch (error) {
     console.error(error);
     showToast(`Не удалось загрузить настройки: ${error.message}`, "error");

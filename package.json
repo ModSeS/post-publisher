@@ -6,7 +6,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/run-tests.js"
+    "test": "node test/run-tests.js",
+    "build": "node tools/build-release.js",
+    "release": "node tools/build-release.js --publish"
   },
   "engines": {
     "node": ">=20"

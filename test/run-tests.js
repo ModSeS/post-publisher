@@ -4,6 +4,7 @@ const { buildDraft, parseBlocks, channelSlug } = require("../lib/publishers/dzen
 const { feedLooksLoggedIn, findSessionCookie } = require("../lib/publishers/vk");
 const { normalize, isLoginUrl } = require("../lib/publishers/base");
 const { normalizeUrl } = require("../lib/config");
+const { compareVersions, normalizeVersion } = require("../lib/updater");
 
 let passed = 0;
 const failures = [];
@@ -189,6 +190,29 @@ test("капча не считается входом", () => {
 test("чужой сайт и ошибка не считаются входом", () => {
   assert.equal(feedLooksLoggedIn(200, "https://example.com/feed", ""), false);
   assert.equal(feedLooksLoggedIn(302, "https://vk.ru/feed", ""), false);
+});
+
+console.log("Проверка версий");
+
+test("версия с префиксом v", () => {
+  assert.equal(normalizeVersion("v1.0.1"), "1.0.1");
+});
+
+test("предрелизная версия сравнивается по основной", () => {
+  assert.equal(normalizeVersion("1.0.0-beta.1"), "1.0.0");
+});
+
+test("новая версия больше старой", () => {
+  assert.equal(compareVersions("1.0.1", "1.0.0"), 1);
+  assert.equal(compareVersions("1.10.0", "1.9.9"), 1);
+});
+
+test("одинаковые версии равны", () => {
+  assert.equal(compareVersions("1.0", "1.0.0"), 0);
+});
+
+test("старая версия меньше новой", () => {
+  assert.equal(compareVersions("0.9.9", "1.0.0"), -1);
 });
 
 if (failures.length) {

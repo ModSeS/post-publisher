@@ -34,6 +34,20 @@
       </header>
 
       <main>
+        <section class="update-banner hidden" id="updateBanner">
+          <div class="update-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 4v10m0 0 4-4m-4 4-4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 17v2h14v-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <div class="update-copy">
+            <strong id="updateTitle">Доступна новая версия</strong>
+            <p id="updateText"></p>
+          </div>
+          <div class="update-actions">
+            <a class="btn secondary" id="updateLink" href="https://github.com/ModSeS/post-publisher/releases" target="_blank" rel="noopener">Что нового</a>
+            <button class="btn ghost" id="updateDismiss" type="button">Скрыть</button>
+          </div>
+        </section>
+
         <section class="onboarding hidden" id="onboarding">
           <div class="onboarding-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="m12 3 2.4 5.1L20 9l-4 4 .9 6-4.9-2.8L7.1 19l.9-6-4-4 5.6-.9L12 3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
@@ -154,6 +168,16 @@
               <input type="checkbox" id="demoToggle" />
               <span class="switch-ui" aria-hidden="true"></span>
             </label>
+          </section>
+
+          <section class="settings-section">
+            <h3>Версия программы</h3>
+            <p class="muted">
+              Установлена версия <strong id="appVersion">…</strong>. При каждом запуске
+              программа проверяет обновления на GitHub.
+            </p>
+            <button class="btn ghost" id="checkUpdateBtn" type="button">Проверить обновления</button>
+            <p class="tiny" id="updateStatus"></p>
           </section>
 
           <section class="settings-section">
