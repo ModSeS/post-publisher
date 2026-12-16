@@ -13,8 +13,8 @@ using System.Text.RegularExpressions;
 [assembly: AssemblyTitle("РКЦЗ РБ — Публикатор")]
 [assembly: AssemblyDescription("Запуск и автоматическое обновление публикатора")]
 [assembly: AssemblyProduct("РКЦЗ РБ — Публикатор")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
 
 internal sealed class ReleaseInfo
 {

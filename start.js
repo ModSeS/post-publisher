@@ -54,6 +54,57 @@ if (!hasPackage("express") || !hasPackage("playwright") || !hasPackage("multer")
   );
 }
 
+function browsersRoot() {
+  if (process.env.PLAYWRIGHT_BROWSERS_PATH) {
+    return process.env.PLAYWRIGHT_BROWSERS_PATH;
+  }
+  if (process.platform === "win32" && process.env.LOCALAPPDATA) {
+    return path.join(process.env.LOCALAPPDATA, "ms-playwright");
+  }
+  return "";
+}
+
+// Публикация идёт в headless-режиме, для него нужен отдельный Chrome Headless Shell.
+function headlessShellRevision() {
+  try {
+    const file = path.join(root, "node_modules", "playwright-core", "browsers.json");
+    const data = JSON.parse(fs.readFileSync(file, "utf8"));
+    const entry = (data.browsers || []).find(
+      (item) => item.name === "chromium-headless-shell",
+    );
+    return entry ? String(entry.revision) : "";
+  } catch {
+    return "";
+  }
+}
+
+function findHeadlessShell() {
+  const base = browsersRoot();
+  if (!base) return "";
+
+  let names = [];
+  const revision = headlessShellRevision();
+  if (revision) {
+    names = [`chromium_headless_shell-${revision}`];
+  } else {
+    try {
+      names = fs
+        .readdirSync(base)
+        .filter((entry) => entry.startsWith("chromium_headless_shell-"));
+    } catch {
+      return "";
+    }
+  }
+
+  for (const name of names) {
+    for (const folder of ["chrome-headless-shell-win64", "chrome-headless-shell-win32"]) {
+      const candidate = path.join(base, name, folder, "chrome-headless-shell.exe");
+      if (fs.existsSync(candidate)) return candidate;
+    }
+  }
+  return "";
+}
+
 let chromiumPath = "";
 try {
   chromiumPath = require("playwright").chromium.executablePath();
@@ -61,7 +112,10 @@ try {
   chromiumPath = "";
 }
 
-if (!chromiumPath || !fs.existsSync(chromiumPath)) {
+const needsChromium = !chromiumPath || !fs.existsSync(chromiumPath);
+const needsHeadlessShell = !findHeadlessShell();
+
+if (needsChromium || needsHeadlessShell) {
   console.log("");
   console.log("  Готовим браузер для входа на площадки. Это займёт несколько минут…");
   const cli = path.join(root, "node_modules", "playwright", "cli.js");

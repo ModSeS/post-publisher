@@ -159,7 +159,7 @@ async function main() {
       );
     }
     const exe = path.join(dist, EXE_NAME);
-    run(csc, [
+    const cscArgs = [
       "/nologo",
       "/codepage:65001",
       "/target:exe",
@@ -168,8 +168,13 @@ async function main() {
       `/out:${exe}`,
       "/r:System.IO.Compression.dll",
       "/r:System.IO.Compression.FileSystem.dll",
-      path.join(root, "launcher", "Launcher.cs"),
-    ]);
+    ];
+    const iconFile = path.join(root, "launcher", "icon.ico");
+    if (fs.existsSync(iconFile)) {
+      cscArgs.push(`/win32icon:${iconFile}`);
+    }
+    cscArgs.push(path.join(root, "launcher", "Launcher.cs"));
+    run(csc, cscArgs);
 
     const sizes = [
       [EXE_NAME, exe],

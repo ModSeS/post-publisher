@@ -1,6 +1,6 @@
 {
   "name": "rkcz-publisher",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Локальный публикатор постов РКЦЗ РБ во ВКонтакте, Одноклассники, MAX и Дзен",
   "main": "server.js",
