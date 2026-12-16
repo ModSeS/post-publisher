@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Публикатор</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%232f6bff'/%3E%3Ctext x='32' y='42' font-family='Arial,sans-serif' font-size='28' font-weight='700' fill='white' text-anchor='middle'%3EРК%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div class="page-glow page-glow-one"></div>
+    <div class="page-glow page-glow-two"></div>
+
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">РК</div>
+          <div class="brand-text">
+            <h1>РКЦЗ РБ</h1>
+            <p>Публикатор</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn ghost" id="historyBtn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5l3 2M3.05 11a9 9 0 1 1 .5 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M3 4v5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            История
+          </button>
+          <button class="btn secondary" id="settingsBtn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06-1.9 1.9-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V20h-2.68v-.1a1.7 1.7 0 0 0-1.03-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06-1.9-1.9.06-.06A1.7 1.7 0 0 0 8.5 15a1.7 1.7 0 0 0-1.56-1.03H7v-2.68h.1A1.7 1.7 0 0 0 8.66 10a1.7 1.7 0 0 0-.34-1.87l-.06-.06 1.9-1.9.06.06a1.7 1.7 0 0 0 1.87.34 1.7 1.7 0 0 0 1.03-1.56V5h2.68v.1a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06 1.9 1.9-.06.06A1.7 1.7 0 0 0 19.4 10c.16.62.72 1.03 1.36 1.03H21v2.68h-.1a1.7 1.7 0 0 0-1.5 1.29Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            Настройки
+          </button>
+        </div>
+      </header>
+
+      <main>
+        <section class="onboarding hidden" id="onboarding">
+          <div class="onboarding-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="m12 3 2.4 5.1L20 9l-4 4 .9 6-4.9-2.8L7.1 19l.9-6-4-4 5.6-.9L12 3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="onboarding-text">
+            <strong>Сначала настройте площадки</strong>
+            <p>Укажите ссылки на сообщества и один раз войдите в каждую сеть.</p>
+          </div>
+          <button class="btn secondary" id="onboardingSetup" type="button">Настроить</button>
+        </section>
+
+        <div class="grid">
+          <section class="card composer-card">
+            <div class="card-head">
+              <div>
+                <h2>Новая публикация</h2>
+                <p class="sub">Один текст и вложения — сразу во все выбранные сообщества.</p>
+              </div>
+              <span class="limit-pill" id="limitPill">0 / 4000</span>
+            </div>
+
+            <label class="sr-only" for="postText">Текст публикации</label>
+            <textarea id="postText" maxlength="4000" placeholder="Напишите текст публикации…"></textarea>
+            <div class="composer-foot">
+              <span>До 4000 символов — ограничение MAX и Дзена.</span>
+              <span id="charCount">0 / 4000</span>
+            </div>
+
+            <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Добавить фотографии или видео">
+              <div class="drop-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8.5" cy="9.5" r="1.5" fill="currentColor"/><path d="m4 17 5-5 3.5 3.5L16 12l4 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="drop-text">
+                <strong>Добавьте фотографии или видео</strong>
+                <span>Перетащите или нажмите</span>
+              </div>
+              <span class="drop-note">JPG, PNG, WebP, GIF · MP4, MOV, WebM · до 10 фото и 3 видео</span>
+            </div>
+            <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,video/x-msvideo,video/x-matroska,video/mpeg" multiple hidden />
+            <div class="previews" id="previews"></div>
+            <p class="media-hint hidden" id="mediaHint">
+              Видео уйдёт во ВКонтакте, Одноклассники и MAX. В Дзен видео не отправляется — там выйдет только текст и фото.
+            </p>
+          </section>
+
+          <aside class="card platforms-card">
+            <div class="card-head">
+              <div>
+                <h2>Куда публикуем</h2>
+                <p class="sub">Отметьте нужные площадки.</p>
+              </div>
+              <button class="link" id="selectAllBtn" type="button">Снять все</button>
+            </div>
+
+            <div class="platform-list" id="platformList"></div>
+
+            <div class="publish-block">
+              <div class="demo-badge hidden" id="demoBadge">
+                <span class="demo-dot"></span>
+                Тестовый режим
+              </div>
+              <button class="btn primary publish" id="publishBtn" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10.1 13.9 21 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span>Опубликовать</span>
+              </button>
+              <p class="publish-hint" id="publishHint">Откроется отдельное окно браузера. Не закрывайте его до завершения.</p>
+            </div>
+          </aside>
+        </div>
+
+        <section class="card progress-card hidden" id="progressCard">
+          <div class="card-head">
+            <div>
+              <h2 id="progressTitle">Публикуем…</h2>
+              <p class="sub" id="progressSub"></p>
+            </div>
+            <span class="elapsed" id="elapsed"></span>
+          </div>
+          <div class="progress-list" id="progressList"></div>
+          <div class="progress-actions hidden" id="progressActions">
+            <div class="progress-actions-left">
+              <button class="btn secondary" id="retryBtn" type="button">Повторить неудачные</button>
+              <button class="btn ghost" id="copyTextBtn" type="button">Скопировать текст</button>
+            </div>
+            <button class="btn ghost" id="newPostBtn" type="button">Новая публикация</button>
+          </div>
+        </section>
+
+        <p class="local-note">
+          Работает локально · входы, история и файлы хранятся только на этом компьютере
+        </p>
+      </main>
+    </div>
+
+    <div class="overlay hidden" id="settingsOverlay">
+      <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <header class="drawer-head">
+          <div>
+            <h2 id="settingsTitle">Настройки</h2>
+            <p>Ссылки на сообщества и вход в аккаунты.</p>
+          </div>
+          <button class="icon-btn" type="button" data-close="settings" aria-label="Закрыть настройки">×</button>
+        </header>
+        <div class="drawer-body">
+          <section class="settings-section">
+            <h3>Сообщества РКЦЗ РБ</h3>
+            <p class="muted">Скопируйте адрес страницы сообщества из строки браузера.</p>
+            <div class="settings-platforms" id="settingsPlatforms"></div>
+          </section>
+
+          <section class="settings-section">
+            <h3>Режим работы</h3>
+            <label class="switch-row" for="demoToggle">
+              <span class="switch-copy">
+                <strong>Тестовый режим</strong>
+                <span>Публикация имитируется, ничего не отправляется.</span>
+              </span>
+              <input type="checkbox" id="demoToggle" />
+              <span class="switch-ui" aria-hidden="true"></span>
+            </label>
+          </section>
+
+          <section class="settings-section">
+            <h3>Данные программы</h3>
+            <p class="muted">Входы, история и файлы хранятся только на этом компьютере и не отправляются на сторонние серверы.</p>
+            <button class="btn ghost" id="openDataBtn" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+              Открыть папку с данными
+            </button>
+            <p class="tiny" id="dataFolder"></p>
+          </section>
+        </div>
+        <footer class="drawer-foot">
+          <button class="btn primary" id="saveSettingsBtn" type="button">Сохранить</button>
+        </footer>
+      </aside>
+    </div>
+
+    <div class="overlay hidden" id="historyOverlay">
+      <aside class="drawer wide" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+        <header class="drawer-head">
+          <div>
+            <h2 id="historyTitle">История публикаций</h2>
+            <p>Последние 40 публикаций на этом компьютере.</p>
+          </div>
+          <div class="drawer-head-actions">
+            <button class="icon-btn" id="refreshHistoryBtn" type="button" aria-label="Обновить историю">
+              <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-.8 4.5M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="icon-btn" type="button" data-close="history" aria-label="Закрыть историю">×</button>
+          </div>
+        </header>
+        <div class="drawer-body" id="historyList"></div>
+      </aside>
+    </div>
+
+    <div class="overlay hidden" id="loginOverlay">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+        <div class="login-head">
+          <div class="platform-badge" id="loginBadge">VK</div>
+          <div>
+            <h2 id="loginTitle">Вход во ВКонтакте</h2>
+            <p id="loginSub">Войдите в открывшемся окне браузера.</p>
+          </div>
+        </div>
+        <div class="login-status checking" id="loginStatus">
+          <span class="status-icon"><span class="spinner"></span></span>
+          <span id="loginStatusText">Ожидаем вход…</span>
+        </div>
+        <ol class="login-steps" id="loginSteps"></ol>
+        <p class="login-note">Пароль вводится только на сайте площадки. Программа его не видит и не сохраняет.</p>
+        <div class="modal-actions">
+          <button class="btn ghost" id="loginCloseBtn" type="button">Закрыть</button>
+          <button class="btn secondary" id="loginCheckBtn" type="button">Проверить снова</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast hidden" id="toast" role="status" aria-live="polite">
+      <span class="toast-icon" id="toastIcon">✓</span>
+      <span id="toastText"></span>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
