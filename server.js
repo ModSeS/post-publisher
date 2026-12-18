@@ -1,7 +1,7 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
-const { spawn } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const express = require("express");
 const multer = require("multer");
 
@@ -472,8 +472,33 @@ app.use((error, _req, res, _next) => {
   });
 });
 
-function openApp(url) {
-  if (process.env.NO_OPEN === "1") return;
+let uiWindow = null;
+
+function findUiBrowser() {
+  try {
+    const executable = require("playwright").chromium.executablePath();
+    if (executable && fs.existsSync(executable)) return executable;
+  } catch {
+    // ниже попробуем браузер по умолчанию
+  }
+  return "";
+}
+
+function startUiWatchdog(targetPid) {
+  if (!targetPid) return;
+  try {
+    const watchdog = spawn(
+      process.execPath,
+      [path.join(__dirname, "lib", "ui-watchdog.js"), String(process.pid), String(targetPid)],
+      { detached: true, stdio: "ignore", windowsHide: true },
+    );
+    watchdog.unref();
+  } catch {
+    // сторож не критичен для работы программы
+  }
+}
+
+function openDefaultBrowser(url) {
   try {
     if (process.platform === "win32") {
       spawn("cmd", ["/c", "start", "", url], {
@@ -490,6 +515,81 @@ function openApp(url) {
   }
 }
 
+// Открываем интерфейс в отдельном окне Chromium (режим приложения), чтобы
+// окно программы и окно консоли были связаны: закрыли окно — завершилась
+// программа и консоль; закрыли консоль — окно тоже закрывается.
+function openAppWindow(url) {
+  if (process.env.NO_OPEN === "1" || process.platform !== "win32") return false;
+  const executable = findUiBrowser();
+  if (!executable) return false;
+
+  try {
+    const profileDir = path.join(paths.data, "ui-window");
+    fs.mkdirSync(profileDir, { recursive: true });
+    const child = spawn(
+      executable,
+      [
+        `--app=${url}`,
+        `--user-data-dir=${profileDir}`,
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--disable-features=Translate,OptimizationHints",
+        "--window-size=1280,900",
+        "--start-maximized",
+      ],
+      { stdio: "ignore", windowsHide: false },
+    );
+    const startedAt = Date.now();
+    uiWindow = child;
+    startUiWatchdog(child.pid);
+    child.on("error", () => {
+      if (uiWindow === child) uiWindow = null;
+    });
+    child.on("exit", () => {
+      if (uiWindow !== child) return;
+      uiWindow = null;
+      if (shuttingDown) return;
+      if (Date.now() - startedAt < 2500) {
+        // Окно не успело открыться — открываем в браузере по умолчанию.
+        openDefaultBrowser(url);
+        return;
+      }
+      // Закрыли окно программы — завершаем сервер, а вместе с ним и консоль.
+      shutdown();
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function openApp(url) {
+  if (process.env.NO_OPEN === "1") return;
+  if (openAppWindow(url)) return;
+  openDefaultBrowser(url);
+}
+
+function stopUiWindow() {
+  const child = uiWindow;
+  if (!child) return;
+  uiWindow = null;
+  try {
+    if (child.pid) {
+      spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
+        stdio: "ignore",
+        windowsHide: true,
+      });
+    }
+  } catch {
+    // окно уже закрыто
+  }
+  try {
+    child.kill();
+  } catch {
+    // окно уже закрыто
+  }
+}
+
 const server = app.listen(PORT, HOST, () => {
   jobs.recoverInterrupted();
   const url = `http://${HOST}:${PORT}`;
@@ -497,7 +597,8 @@ const server = app.listen(PORT, HOST, () => {
   console.log(`  Публикатор ${pkg.version}`);
   console.log("  Разработчик: Артур Рашитов, 2026");
   console.log(`  Открывайте: ${url}`);
-  console.log("  Не закрывайте это окно, пока программа нужна.");
+  console.log("  Окно программы связано с этой консолью: закроете окно — закроется консоль,");
+  console.log("  закроете консоль — закроется окно программы.");
   console.log("");
   setTimeout(() => openApp(url), 350);
 });
@@ -519,12 +620,14 @@ let shuttingDown = false;
 async function shutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
+  stopUiWindow();
   console.log("\n  Закрываем браузер и сохраняем данные…");
   await browser.closeBrowser();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 3000).unref();
 }
 
+process.on("exit", stopUiWindow);
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
 // На Windows закрытие окна консоли приходит как SIGHUP: успеваем сохранить куки.
