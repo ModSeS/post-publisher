@@ -428,6 +428,58 @@ app.get("/api/history/:id", (req, res) => {
   res.json(history.toPublic(item));
 });
 
+async function clearPublishingProfile() {
+  const profile = paths.profile;
+  let lastError = null;
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    try {
+      if (fs.existsSync(profile)) {
+        fs.rmSync(profile, {
+          recursive: true,
+          force: true,
+          maxRetries: 5,
+          retryDelay: 250,
+        });
+      }
+      fs.mkdirSync(profile, { recursive: true });
+      return;
+    } catch (error) {
+      lastError = error;
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    }
+  }
+  throw new Error(
+    `Не удалось очистить профиль браузера: ${lastError?.message ?? "файлы заняты"}`,
+  );
+}
+
+app.post("/api/sessions/clear", async (_req, res, next) => {
+  try {
+    if (jobs.hasRunning()) {
+      return res.status(409).json({
+        error: "Дождитесь окончания публикации, затем попробуйте снова.",
+      });
+    }
+    await login.clearAll();
+    // Даём браузеру освободить файлы профиля после закрытия.
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await clearPublishingProfile();
+
+    const cfg = config.load();
+    for (const id of PLATFORM_IDS) {
+      const configured = Boolean(cfg.platforms?.[id]?.url);
+      status.set(
+        id,
+        configured ? "needs_login" : "unknown",
+        configured ? "Сессии очищены. Войдите заново." : "",
+      );
+    }
+    res.json({ ok: true, statuses: status.getAll() });
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.post("/api/open-data-folder", (_req, res) => {
   try {
     if (process.platform === "win32") {

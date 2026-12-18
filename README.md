@@ -253,7 +253,7 @@ GitHub Actions соберёт файлы и создаст релиз автом
 
 ```bash
 npm run build
-gh release create v1.1.3 dist/* --generate-notes
+gh release create v1.1.4 dist/* --generate-notes
 ```
 
 Важно: тег и версия в `package.json` должны совпадать. Программа сравнивает

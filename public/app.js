@@ -384,6 +384,35 @@ function updateSettingsStatuses() {
   }
 }
 
+async function clearAllSessions() {
+  if (state.job?.status === "running") {
+    showToast("Дождитесь окончания публикации, затем попробуйте снова.", "error");
+    return;
+  }
+  const confirmed = window.confirm(
+    "Очистить все сессии аккаунтов? Сохранённые входы во ВКонтакте, Одноклассники, MAX и Дзен будут удалены. Ссылки на сообщества и история публикаций останутся.",
+  );
+  if (!confirmed) return;
+
+  const button = $("#clearSessionsBtn");
+  button.disabled = true;
+  button.textContent = "Очищаем сессии…";
+  try {
+    const data = await api("/api/sessions/clear", { method: "POST" });
+    state.statuses = data.statuses ?? {};
+    if (state.config) state.config.statuses = state.statuses;
+    if (state.login) closeLogin();
+    renderPlatformList();
+    updateSettingsStatuses();
+    showToast("Все сессии аккаунтов очищены. Войдите в аккаунты заново.", "success");
+  } catch (error) {
+    showToast(error.message, "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Очистить все сессии";
+  }
+}
+
 function openSettings() {
   if (!state.config) return;
   state.settingsDraft = {};
@@ -1208,6 +1237,8 @@ function bindGlobal() {
       showToast(error.message, "error");
     }
   });
+
+  $("#clearSessionsBtn").addEventListener("click", clearAllSessions);
 
   $("#historyBtn").addEventListener("click", openHistory);
   $("#refreshHistoryBtn").addEventListener("click", loadHistory);
