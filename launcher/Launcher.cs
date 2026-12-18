@@ -15,8 +15,8 @@ using System.Text.RegularExpressions;
 [assembly: AssemblyProduct("Публикатор")]
 [assembly: AssemblyCompany("Артур Рашитов")]
 [assembly: AssemblyCopyright("© Артур Рашитов, 2026")]
-[assembly: AssemblyVersion("1.1.4.0")]
-[assembly: AssemblyFileVersion("1.1.4.0")]
+[assembly: AssemblyVersion("1.1.5.0")]
+[assembly: AssemblyFileVersion("1.1.5.0")]
 
 internal sealed class ReleaseInfo
 {
