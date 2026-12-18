@@ -133,7 +133,7 @@ if (needsChromium || needsHeadlessShell) {
   }
 }
 
-if (process.env.RKCZ_LAUNCHER) {
+if (process.env.PUBLISHER_LAUNCHER) {
   console.log(`  Запускаем публикатор ${pkg.version}…`);
 }
 

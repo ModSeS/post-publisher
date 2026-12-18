@@ -53,7 +53,7 @@ async function api(url, options = {}) {
     });
 
     await page.goto(BASE, { waitUntil: "networkidle" });
-    await page.fill("#postText", "Проверка интерфейса публикатора РКЦЗ РБ");
+    await page.fill("#postText", "Проверка интерфейса публикатора");
     await page.setInputFiles("#fileInput", [
       { name: "test.png", mimeType: "image/png", buffer: PNG },
       { name: "clip.mp4", mimeType: "video/mp4", buffer: VIDEO },

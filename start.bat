@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-title RKCZ RB Publisher
+title Post Publisher
 
 where node >nul 2>nul
 if errorlevel 1 (

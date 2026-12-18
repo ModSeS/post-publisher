@@ -10,11 +10,13 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 
-[assembly: AssemblyTitle("РКЦЗ РБ — Публикатор")]
-[assembly: AssemblyDescription("Запуск и автоматическое обновление публикатора")]
-[assembly: AssemblyProduct("РКЦЗ РБ — Публикатор")]
-[assembly: AssemblyVersion("1.0.1.0")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyTitle("Публикатор")]
+[assembly: AssemblyDescription("Публикатор для ВКонтакте, Одноклассников, MAX и Дзена")]
+[assembly: AssemblyProduct("Публикатор")]
+[assembly: AssemblyCompany("Артур Рашитов")]
+[assembly: AssemblyCopyright("© Артур Рашитов, 2026")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 internal sealed class ReleaseInfo
 {
@@ -35,7 +37,7 @@ internal static class Program
 
     private const string RepoOwner = "ModSeS";
     private const string RepoName = "post-publisher";
-    private const string AppAssetName = "rkcz-publisher-app.zip";
+    private const string AppAssetName = "post-publisher-app.zip";
     private const string NodeAssetName = "node-win-x64.zip";
     private const string FallbackNodeUrl =
         "https://nodejs.org/dist/v22.11.0/node-v22.11.0-win-x64.zip";
@@ -76,14 +78,15 @@ internal static class Program
             // старая версия .NET — оставляем протоколы по умолчанию
         }
 
-        root = Environment.GetEnvironmentVariable("RKCZ_HOME");
+        root = Environment.GetEnvironmentVariable("PUBLISHER_HOME");
         if (string.IsNullOrEmpty(root))
         {
             root = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "RKCZ-Publisher");
+                "PostPublisher");
         }
         root = Path.GetFullPath(root);
+        MigrateLegacyData();
         appDir = Path.Combine(root, "app");
         nodeDir = Path.Combine(root, "node");
         dataDir = Path.Combine(root, "data");
@@ -107,7 +110,7 @@ internal static class Program
 
         try
         {
-            Console.Title = "РКЦЗ РБ — Публикатор";
+            Console.Title = "Публикатор";
         }
         catch
         {
@@ -117,7 +120,8 @@ internal static class Program
         string installed = ReadAppVersion();
 
         Console.WriteLine();
-        Console.WriteLine("  РКЦЗ РБ — Публикатор");
+        Console.WriteLine("  Публикатор");
+        Console.WriteLine("  Разработчик: Артур Рашитов, 2026");
         Console.WriteLine();
 
         ReleaseInfo release = null;
@@ -199,14 +203,187 @@ internal static class Program
         return RunApp(installed);
     }
 
+    // Переносит данные, входы и скачанные браузеры из папки прошлой версии.
+    private static void MigrateLegacyData()
+    {
+        try
+        {
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string parent = Path.GetDirectoryName(root);
+            List<string> places = new List<string>();
+            if (!string.IsNullOrEmpty(parent))
+            {
+                places.Add(parent);
+            }
+            if (!string.IsNullOrEmpty(local)
+                && !IsInside(root, local)
+                && !string.Equals(
+                    Path.GetFullPath(local).TrimEnd('\\'),
+                    !string.IsNullOrEmpty(parent) ? Path.GetFullPath(parent).TrimEnd('\\') : "",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                places.Add(local);
+            }
+
+            string legacy = FindLegacyRoot(places);
+            if (string.IsNullOrEmpty(legacy))
+            {
+                return;
+            }
+
+            bool moved = false;
+            if (!Directory.Exists(root))
+            {
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(root));
+                    Directory.Move(legacy, root);
+                    moved = true;
+                }
+                catch
+                {
+                    Directory.CreateDirectory(root);
+                }
+            }
+
+            if (!moved)
+            {
+                string[] names = new string[] { "data", "app", "node", "browsers" };
+                foreach (string name in names)
+                {
+                    string from = Path.Combine(legacy, name);
+                    string to = Path.Combine(root, name);
+                    if (!Directory.Exists(from) || Directory.Exists(to))
+                    {
+                        continue;
+                    }
+                    try
+                    {
+                        Directory.Move(from, to);
+                        moved = true;
+                    }
+                    catch
+                    {
+                        try
+                        {
+                            CopyDirectory(from, to);
+                            moved = true;
+                        }
+                        catch
+                        {
+                            // папка занята — остальные всё равно перенесём
+                        }
+                    }
+                }
+            }
+
+            if (moved)
+            {
+                Console.WriteLine("  Данные предыдущей версии перенесены.");
+            }
+        }
+        catch (Exception error)
+        {
+            Console.WriteLine("  Не удалось перенести данные предыдущей версии: " + error.Message);
+        }
+    }
+
+    private static string FindLegacyRoot(List<string> places)
+    {
+        string best = null;
+        DateTime bestTime = DateTime.MinValue;
+        foreach (string place in places)
+        {
+            string[] items;
+            try
+            {
+                items = Directory.GetDirectories(place);
+            }
+            catch
+            {
+                continue;
+            }
+
+            foreach (string item in items)
+            {
+                string full = Path.GetFullPath(item);
+                if (string.Equals(full, root, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                if (!LooksLikeLegacyName(Path.GetFileName(full)))
+                {
+                    continue;
+                }
+
+                bool hasApp = File.Exists(Path.Combine(full, "app", "server.js"));
+                bool hasData = Directory.Exists(Path.Combine(full, "data", "browser-profile"))
+                    || File.Exists(Path.Combine(full, "data", "config.json"));
+                if (!hasApp && !hasData)
+                {
+                    continue;
+                }
+
+                DateTime time;
+                try
+                {
+                    time = Directory.GetLastWriteTimeUtc(full);
+                }
+                catch
+                {
+                    time = DateTime.MinValue;
+                }
+                if (best == null || time > bestTime)
+                {
+                    best = full;
+                    bestTime = time;
+                }
+            }
+        }
+        return best;
+    }
+
+    private static bool LooksLikeLegacyName(string name)
+    {
+        if (string.IsNullOrEmpty(name))
+        {
+            return false;
+        }
+        if (string.Equals(name, "Publisher", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+        return name.EndsWith("-Publisher", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsInside(string path, string folder)
+    {
+        string full = Path.GetFullPath(path).TrimEnd('\\') + "\\";
+        string baseFolder = Path.GetFullPath(folder).TrimEnd('\\') + "\\";
+        return full.StartsWith(baseFolder, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void CopyDirectory(string source, string destination)
+    {
+        Directory.CreateDirectory(destination);
+        foreach (string file in Directory.GetFiles(source))
+        {
+            File.Copy(file, Path.Combine(destination, Path.GetFileName(file)), true);
+        }
+        foreach (string directory in Directory.GetDirectories(source))
+        {
+            CopyDirectory(directory, Path.Combine(destination, Path.GetFileName(directory)));
+        }
+    }
+
     private static ReleaseInfo FetchLatestRelease()
     {
-        string custom = Environment.GetEnvironmentVariable("RKCZ_UPDATE_URL");
+        string custom = Environment.GetEnvironmentVariable("PUBLISHER_UPDATE_URL");
         string url = string.IsNullOrEmpty(custom)
             ? "https://api.github.com/repos/" + RepoOwner + "/" + RepoName + "/releases/latest"
             : custom;
         HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
-        request.UserAgent = "RKCZ-Publisher";
+        request.UserAgent = "PostPublisher";
         request.Accept = "application/vnd.github+json";
         request.Timeout = 8000;
         request.ReadWriteTimeout = 8000;
@@ -385,14 +562,14 @@ internal static class Program
         ProcessStartInfo info = new ProcessStartInfo(nodeExe, "start.js");
         info.WorkingDirectory = appDir;
         info.UseShellExecute = false;
-        info.EnvironmentVariables["RKCZ_DATA_DIR"] = dataDir;
-        info.EnvironmentVariables["RKCZ_HOME"] = root;
-        info.EnvironmentVariables["RKCZ_APP_VERSION"] = version;
+        info.EnvironmentVariables["PUBLISHER_DATA_DIR"] = dataDir;
+        info.EnvironmentVariables["PUBLISHER_HOME"] = root;
+        info.EnvironmentVariables["PUBLISHER_APP_VERSION"] = version;
         info.EnvironmentVariables["PLAYWRIGHT_BROWSERS_PATH"] =
             Path.Combine(root, "browsers");
         if (!string.IsNullOrEmpty(launcher))
         {
-            info.EnvironmentVariables["RKCZ_LAUNCHER"] = launcher;
+            info.EnvironmentVariables["PUBLISHER_LAUNCHER"] = launcher;
         }
         string path = Environment.GetEnvironmentVariable("PATH");
         info.EnvironmentVariables["PATH"] = nodeDir + ";" + (path ?? "");
@@ -431,7 +608,7 @@ internal static class Program
     private static void Download(string url, string destination, string label)
     {
         HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
-        request.UserAgent = "RKCZ-Publisher";
+        request.UserAgent = "PostPublisher";
         request.AllowAutoRedirect = true;
         request.Timeout = 30000;
         request.ReadWriteTimeout = 60000;

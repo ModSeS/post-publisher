@@ -493,7 +493,8 @@ const server = app.listen(PORT, HOST, () => {
   jobs.recoverInterrupted();
   const url = `http://${HOST}:${PORT}`;
   console.log("");
-  console.log(`  РКЦЗ РБ — Публикатор ${pkg.version}`);
+  console.log(`  Публикатор ${pkg.version}`);
+  console.log("  Разработчик: Артур Рашитов, 2026");
   console.log(`  Открывайте: ${url}`);
   console.log("  Не закрывайте это окно, пока программа нужна.");
   console.log("");

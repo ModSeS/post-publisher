@@ -13,10 +13,10 @@ const version = String(pkg.version || "").trim();
 const dist = path.join(root, "dist");
 const cache = path.join(root, ".build-cache");
 
-const NODE_VERSION = process.env.RKCZ_NODE_VERSION || "22.11.0";
-const APP_ASSET = "rkcz-publisher-app.zip";
+const NODE_VERSION = process.env.PUBLISHER_NODE_VERSION || "22.11.0";
+const APP_ASSET = "post-publisher-app.zip";
 const NODE_ASSET = "node-win-x64.zip";
-const EXE_NAME = "RKCZ-Publisher.exe";
+const EXE_NAME = "PostPublisher.exe";
 
 const isWindows = process.platform === "win32";
 
@@ -53,7 +53,7 @@ function download(url, destination) {
   return new Promise((resolve, reject) => {
     const request = https.get(
       url,
-      { headers: { "User-Agent": "rkcz-publisher-build" } },
+      { headers: { "User-Agent": "post-publisher-build" } },
       (response) => {
         if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
           response.resume();
@@ -116,7 +116,7 @@ async function main() {
   ensureDir(dist);
   ensureDir(cache);
 
-  const staging = fs.mkdtempSync(path.join(os.tmpdir(), "rkcz-build-"));
+  const staging = fs.mkdtempSync(path.join(os.tmpdir(), "post-publisher-build-"));
 
   try {
     for (const file of ["server.js", "start.js", "package.json", "package-lock.json", "README.md"]) {
@@ -151,7 +151,7 @@ async function main() {
     }
     fs.copyFileSync(cachedNode, nodeZip);
 
-    log("Собираем RKCZ-Publisher.exe…");
+    log("Собираем PostPublisher.exe…");
     const csc = findCsc();
     if (!csc) {
       throw new Error(

@@ -132,7 +132,7 @@ function showToast(message, type = "info") {
 }
 
 function updateStorageKey(version) {
-  return `rkcz-update-dismissed-${version}`;
+  return `publisher-update-dismissed-${version}`;
 }
 
 function renderUpdate(info) {
@@ -208,7 +208,7 @@ function updateCounter() {
 
 function saveSelected() {
   try {
-    localStorage.setItem("rkcz-selected", JSON.stringify([...state.selected]));
+    localStorage.setItem("publisher-selected", JSON.stringify([...state.selected]));
   } catch {
     // localStorage может быть отключён — не критично
   }
@@ -879,7 +879,7 @@ async function copyText() {
 function loginSteps(platform) {
   const common = [
     "Откроется отдельное окно браузера.",
-    "Войдите в аккаунт, который управляет сообществом РКЦЗ РБ.",
+    "Войдите в аккаунт, который управляет сообществом.",
     "Если появится капча или код подтверждения — пройдите его.",
     "Вернитесь в это окно: статус обновится автоматически.",
   ];
@@ -903,7 +903,7 @@ function loginSteps(platform) {
     return [
       "Откроется web.max.ru.",
       "Войдите по номеру телефона или QR-коду.",
-      "Откройте канал РКЦЗ РБ, чтобы он появился в списке чатов.",
+      "Откройте нужный канал, чтобы он появился в списке чатов.",
       "Вернитесь сюда, вход сохранится.",
     ];
   }
@@ -1263,7 +1263,7 @@ async function init() {
 
     let saved = null;
     try {
-      saved = JSON.parse(localStorage.getItem("rkcz-selected") ?? "null");
+      saved = JSON.parse(localStorage.getItem("publisher-selected") ?? "null");
     } catch {
       saved = null;
     }

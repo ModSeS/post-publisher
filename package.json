@@ -1,8 +1,9 @@
 {
-  "name": "rkcz-publisher",
-  "version": "1.0.1",
+  "name": "post-publisher",
+  "version": "1.1.0",
   "private": true,
-  "description": "Локальный публикатор постов РКЦЗ РБ во ВКонтакте, Одноклассники, MAX и Дзен",
+  "description": "Локальный публикатор постов во ВКонтакте, Одноклассники, MAX и Дзен. Разработчик: Артур Рашитов, 2026",
+  "author": "Артур Рашитов",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

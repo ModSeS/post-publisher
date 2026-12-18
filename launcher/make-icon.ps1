@@ -1,4 +1,4 @@
-# Рисует иконку для RKCZ-Publisher.exe и собирает многоразмерный .ico.
+# Рисует иконку для PostPublisher.exe и собирает многоразмерный .ico.
 # Запуск: powershell -NoProfile -ExecutionPolicy Bypass -File launcher\make-icon.ps1
 param(
   [string]$Output = (Join-Path $PSScriptRoot "icon.ico"),
