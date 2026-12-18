@@ -287,7 +287,8 @@ app.post("/api/login/:platform", async (req, res, next) => {
     return res.status(404).json({ error: "Неизвестная площадка." });
   }
   try {
-    const result = await login.start(platform);
+    const options = req.body && typeof req.body === "object" ? req.body : {};
+    const result = await login.start(platform, options);
     res.json(result);
   } catch (error) {
     next(error);

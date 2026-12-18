@@ -931,16 +931,23 @@ function setLoginStatus(kind, text) {
 }
 
 function closeLogin() {
+  const platform = state.login?.platform;
   if (state.login?.timer) clearTimeout(state.login.timer);
   state.login = null;
   $("#loginOverlay").classList.add("hidden");
+  // Закрываем окно браузера, открытое для входа.
+  if (platform) {
+    api(`/api/login/${platform}/close`, { method: "POST" }).catch(() => {});
+  }
 }
 
 async function startLogin(platform) {
   if (!state.config) return;
   if (state.login?.timer) clearTimeout(state.login.timer);
+  const switching = statusOf(platform).state === "connected";
   state.login = {
     platform,
+    switching,
     timer: null,
     deadline: Date.now() + 5 * 60 * 1000,
     polling: false,
@@ -951,16 +958,26 @@ async function startLogin(platform) {
   $("#loginOverlay").classList.add("centered");
   $("#loginBadge").className = `platform-badge ${meta.badgeClass}`;
   $("#loginBadge").textContent = meta.short;
-  $("#loginTitle").textContent = `Вход: ${meta.name}`;
-  $("#loginSub").textContent = "Войдите в открывшемся окне браузера.";
+  $("#loginTitle").textContent = switching ? `Смена аккаунта: ${meta.name}` : `Вход: ${meta.name}`;
+  $("#loginSub").textContent = switching
+    ? "Смените аккаунт в открытом окне браузера, затем закройте его."
+    : "Войдите в открывшемся окне браузера.";
   $("#loginSteps").innerHTML = loginSteps(platform)
     .map((step) => `<li>${esc(step)}</li>`)
     .join("");
   setLoginStatus("checking", "Открываем окно браузера…");
 
   try {
-    await api(`/api/login/${platform}`, { method: "POST" });
-    setLoginStatus("checking", "Ожидаем вход. Окно браузера уже открыто.");
+    await api(`/api/login/${platform}`, {
+      method: "POST",
+      body: JSON.stringify({ switching }),
+    });
+    setLoginStatus(
+      "checking",
+      switching
+        ? "Браузер открыт. Смените аккаунт и закройте окно браузера."
+        : "Ожидаем вход. Окно браузера уже открыто.",
+    );
     pollLogin();
   } catch (error) {
     setLoginStatus("error", `Не удалось открыть окно: ${error.message}`);
