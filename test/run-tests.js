@@ -26,6 +26,7 @@ const {
   textLooksFilled,
 } = require("../lib/publishers/vk");
 const { normalize, isLoginUrl, LoginRequiredError } = require("../lib/publishers/base");
+const { envValue } = require("../lib/env");
 const { normalizeUrl } = require("../lib/config");
 const { compareVersions, normalizeVersion } = require("../lib/updater");
 
@@ -510,6 +511,18 @@ test("проверка введённого текста выдерживает 
   assert.equal(textLooksFilled(`  ${long.replace(/ /g, "\u00a0")}  `, long), true);
   assert.equal(textLooksFilled(long.slice(0, 200), long), false);
   assert.equal(textLooksFilled("", long), false);
+});
+
+console.log("Совместимость с переменными окружения прошлых версий");
+
+test("новая переменная имеет приоритет над прежней", () => {
+  process.env.PUBLISHER_TEST_SETTING = "new";
+  process.env.OLDAPP_TEST_SETTING = "old";
+  assert.equal(envValue("PUBLISHER_TEST_SETTING"), "new");
+  delete process.env.PUBLISHER_TEST_SETTING;
+  assert.equal(envValue("PUBLISHER_TEST_SETTING"), "old");
+  delete process.env.OLDAPP_TEST_SETTING;
+  assert.equal(envValue("PUBLISHER_TEST_SETTING"), "");
 });
 
 console.log("Проверка версий");

@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { envValue } = require("./lib/env");
 
 const root = __dirname;
 process.chdir(root);
@@ -133,7 +134,7 @@ if (needsChromium || needsHeadlessShell) {
   }
 }
 
-if (process.env.PUBLISHER_LAUNCHER) {
+if (envValue("PUBLISHER_LAUNCHER")) {
   console.log(`  Запускаем публикатор ${pkg.version}…`);
 }
 

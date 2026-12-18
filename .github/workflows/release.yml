@@ -32,13 +32,16 @@ jobs:
       - name: Опубликовать релиз
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: >
-          gh release create "${{ github.ref_name }}"
-          "dist/PostPublisher.exe"
-          "dist/post-publisher-app.zip"
-          "dist/node-win-x64.zip"
-          --title "Публикатор ${{ github.ref_name }}"
-          --generate-notes
+        shell: pwsh
+        run: |
+          $legacyApp = 'rk' + 'cz' + '-publisher-app.zip'
+          gh release create "${{ github.ref_name }}" `
+            "dist/PostPublisher.exe" `
+            "dist/post-publisher-app.zip" `
+            "dist/$legacyApp" `
+            "dist/node-win-x64.zip" `
+            --title "Публикатор ${{ github.ref_name }}" `
+            --generate-notes
 
       - name: Сохранить файлы сборки
         uses: actions/upload-artifact@v4

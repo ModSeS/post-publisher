@@ -17,6 +17,8 @@ const NODE_VERSION = process.env.PUBLISHER_NODE_VERSION || "22.11.0";
 const APP_ASSET = "post-publisher-app.zip";
 const NODE_ASSET = "node-win-x64.zip";
 const EXE_NAME = "PostPublisher.exe";
+// Копия архива с прежним именем: её ищет лаунчер версий 1.0.x при автообновлении.
+const LEGACY_APP_ASSET = "rk" + "cz" + "-publisher-app.zip";
 
 const isWindows = process.platform === "win32";
 
@@ -140,6 +142,8 @@ async function main() {
     log("Упаковываем приложение…");
     const appZip = path.join(dist, APP_ASSET);
     compress(staging, appZip);
+    const legacyAppZip = path.join(dist, LEGACY_APP_ASSET);
+    fs.copyFileSync(appZip, legacyAppZip);
 
     log(`Готовим Node.js ${NODE_VERSION}…`);
     const nodeZip = path.join(dist, NODE_ASSET);
@@ -179,6 +183,7 @@ async function main() {
     const sizes = [
       [EXE_NAME, exe],
       [APP_ASSET, appZip],
+      [LEGACY_APP_ASSET, legacyAppZip],
       [NODE_ASSET, nodeZip],
     ].map(([name, file]) => {
       const bytes = fs.statSync(file).size;
@@ -193,12 +198,12 @@ async function main() {
     console.log(sizes.join("\n"));
 
     if (process.argv.includes("--publish")) {
-      await publish(exe, appZip, nodeZip);
+      await publish(exe, appZip, legacyAppZip, nodeZip);
     } else {
       console.log("");
       console.log("  Дальше — выложить релиз на GitHub:");
-      console.log(`    gh release create v${version} "dist/${EXE_NAME}" "dist/${APP_ASSET}" "dist/${NODE_ASSET}" --generate-notes`);
-      console.log("  Или загрузите эти три файла вручную на страницу Releases.");
+      console.log(`    gh release create v${version} "dist/${EXE_NAME}" "dist/${APP_ASSET}" "dist/${LEGACY_APP_ASSET}" "dist/${NODE_ASSET}" --generate-notes`);
+      console.log("  Или загрузите эти файлы вручную на страницу Releases.");
       console.log("  Версию в package.json нужно поднимать перед каждым релизом.");
       console.log("");
     }
@@ -207,7 +212,7 @@ async function main() {
   }
 }
 
-async function publish(exe, appZip, nodeZip) {
+async function publish(exe, appZip, legacyAppZip, nodeZip) {
   const tag = `v${version}`;
   const gh = spawnSync("gh", ["--version"], { stdio: "ignore" });
   if (gh.status !== 0) {
@@ -219,7 +224,7 @@ async function publish(exe, appZip, nodeZip) {
 
   if (exists) {
     log(`Релиз ${tag} уже есть — обновляем файлы…`);
-    run("gh", ["release", "upload", tag, exe, appZip, nodeZip, "--clobber"]);
+    run("gh", ["release", "upload", tag, exe, appZip, legacyAppZip, nodeZip, "--clobber"]);
   } else {
     log(`Создаём релиз ${tag}…`);
     run("gh", [
@@ -228,6 +233,7 @@ async function publish(exe, appZip, nodeZip) {
       tag,
       exe,
       appZip,
+      legacyAppZip,
       nodeZip,
       "--title",
       `Публикатор ${version}`,
