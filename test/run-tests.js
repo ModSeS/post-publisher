@@ -20,9 +20,13 @@ const {
   feedLooksLoggedIn,
   findSessionCookie,
   VK_POSTING_SELECTORS,
+  POSTING_DIALOG_SELECTOR,
+  POSTING_DIALOG_MARKERS,
   parsePostLimitCounter,
   describeNextBlocked,
   decideNextStep,
+  inputAcceptsMedia,
+  pickPostingFileInput,
   textLooksFilled,
 } = require("../lib/publishers/vk");
 const { normalize, isLoginUrl, LoginRequiredError } = require("../lib/publishers/base");
@@ -511,6 +515,59 @@ test("проверка введённого текста выдерживает 
   assert.equal(textLooksFilled(`  ${long.replace(/ /g, "\u00a0")}  `, long), true);
   assert.equal(textLooksFilled(long.slice(0, 200), long), false);
   assert.equal(textLooksFilled("", long), false);
+});
+
+test("accept поля загрузки ВКонтакте распознаётся по типу медиа", () => {
+  const mixed =
+    "video/*,.avi,.mp4,.3gp,.mpeg,.mov,.flv,.f4v,.wmv,.mkv,.webm,.vob,.rm,.rmvb,.m4v,.mpg,.ogv,.ts,.m2ts,.mts,.mxf,.quicktime,image/jpeg,image/png,image/gif,image/heic,image/heif,image/webp";
+  const photoOnly = "image/jpeg,image/png,image/gif,image/heic,image/heif,image/webp";
+  const videoOnly = "video/*,.avi,.mp4,.mov,.quicktime";
+
+  assert.equal(inputAcceptsMedia(mixed, "image"), true);
+  assert.equal(inputAcceptsMedia(mixed, "video"), true);
+  assert.equal(inputAcceptsMedia(photoOnly, "image"), true);
+  assert.equal(inputAcceptsMedia(photoOnly, "video"), false);
+  assert.equal(inputAcceptsMedia(videoOnly, "video"), true);
+  assert.equal(inputAcceptsMedia(videoOnly, "image"), false);
+  assert.equal(inputAcceptsMedia("image/*", "video"), false);
+  assert.equal(inputAcceptsMedia("", "video"), true);
+});
+
+test("поле прикрепления выбирается с подходящим accept, а не drop-зона", () => {
+  const candidates = [
+    { accept: "image/jpeg,image/png", testid: "", inDragAndDrop: false, visible: false },
+    { accept: "", testid: "", inDragAndDrop: true, visible: false },
+    {
+      accept: "video/*,image/jpeg",
+      testid: "posting_base_screen_download_from_device",
+      inDragAndDrop: false,
+      visible: false,
+    },
+  ];
+
+  assert.equal(pickPostingFileInput(candidates, "image"), 2);
+  assert.equal(pickPostingFileInput(candidates, "video"), 2);
+  assert.equal(pickPostingFileInput([candidates[0]], "video"), -1);
+  assert.equal(pickPostingFileInput([candidates[1]], "video"), 0);
+
+  // Drop-зона с пустым accept используется как запасной вариант.
+  const realDom = [
+    { accept: "video/*,image/jpeg", testid: "", inDragAndDrop: false, visible: true },
+    { accept: "", testid: "", inDragAndDrop: true, visible: true },
+  ];
+  assert.equal(pickPostingFileInput(realDom, "image"), 0);
+  assert.equal(pickPostingFileInput(realDom, "video"), 0);
+});
+
+test("окно публикации ВК отличается от посторонних диалогов", () => {
+  assert.match(POSTING_DIALOG_SELECTOR, /posting_modal_box/);
+  assert.match(POSTING_DIALOG_SELECTOR, /role="dialog"/);
+  assert.match(POSTING_DIALOG_SELECTOR, /:visible/);
+  assert.ok(POSTING_DIALOG_MARKERS.includes('[data-testid="posting_base_screen_input_message"]'));
+  assert.ok(POSTING_DIALOG_MARKERS.includes('[data-testid="posting_base_screen_draganddrop"]'));
+  assert.ok(
+    POSTING_DIALOG_MARKERS.includes('[data-testid="posting_base_screen_download_from_device"]'),
+  );
 });
 
 console.log("Совместимость с переменными окружения прошлых версий");
